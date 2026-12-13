@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Syringe, Plus, Pencil, Trash2, History, ChevronDown, Baby, FlaskConical, BarChart3, Download, FileText, ChevronLeft, ChevronRight } from "lucide-react"
+import { Syringe, Plus, Pencil, Trash2, History, ChevronDown, Baby, FlaskConical, BarChart3, Download, FileText, ChevronLeft, ChevronRight, Flame } from "lucide-react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { localizeColumns } from "@/lib/export-columns"
@@ -25,6 +25,8 @@ import { useActionError } from "@/hooks/use-action-error"
 import { useSaveOffline } from "@/hooks/use-save-offline"
 import { awaitedBirths } from "@/lib/pregnancy"
 import { inseminationCost, inseminationMethod, type InseminationMethod } from "@/lib/insemination"
+import { heatCost } from "@/lib/heat"
+import HeatPanel, { type HeatRecord } from "@/components/livestock/heat-panel"
 
 interface Animal { _id: string; name: string; type: string; gender?: string | null; insuranceId?: string | null; earTagId?: string | null; status?: string | null }
 interface Vet { _id: string; name: string; specialization: string }
@@ -159,6 +161,8 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
   // Suggested for a bull mating; the farmer can also type a bull from another farm.
   const bulls = animals.filter(a => a.gender === "male" && a.status !== "Deceased")
   const [records, setRecords] = useState<InseminationRecord[]>([])
+  // The "On heat" tab's records (components/livestock/heat-panel.tsx).
+  const [heatRecords, setHeatRecords] = useState<HeatRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [editRecord, setEditRecord] = useState<InseminationRecord | null>(null)
@@ -279,6 +283,7 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
       if (!can.isDelegate) setVets(await getDoctorsList())
       await Promise.all([
         fetchRecords(farmerId),
+        fetchHeatRecords(farmerId),
         fetchHistoryPage(farmerId, 1, "", ""),
         fetchReportsPage(farmerId, 1),
       ])
@@ -288,6 +293,7 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
   }, [farmerId])
 
   const recordsRequest = useLatestRequest()
+  const heatRequest = useLatestRequest()
   const historyRequest = useLatestRequest()
   const reportsRequest = useLatestRequest()
   const reportError = useActionError()
@@ -299,6 +305,14 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
     const data = await res.json()
     if (!isLatest()) return
     setRecords(Array.isArray(data) ? data : [])
+  }
+
+  const fetchHeatRecords = async (id: string) => {
+    const isLatest = heatRequest()
+    const res = await fetch(`/api/heat?farmerId=${id}`)
+    const data = res.ok ? await res.json() : []
+    if (!isLatest()) return
+    setHeatRecords(Array.isArray(data) ? data : [])
   }
 
   const fetchHistoryPage = async (id: string, page: number, animalId: string, month: string) => {
@@ -483,6 +497,17 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
     setActiveTab("record")
   }
 
+  // From the "On heat" tab: start an insemination record for the cow that is on heat.
+  const handleInseminateFromHeat = (h: HeatRecord) => {
+    resetForm()
+    const animal = animals.find(a => a._id === h.animalId)
+    setAnimalId(h.animalId || "")
+    setInsuranceId(animal?.insuranceId || "")
+    setEarTagId(animal?.earTagId || "")
+    if (animal?.type?.toLowerCase() === "cow") setExpectedBirthDate(calcExpectedBirth(today))
+    setActiveTab("record")
+  }
+
   const handleEdit = (r: InseminationRecord) => {
     setEditRecord(r)
     setAnimalId(r.animalId || "")
@@ -521,10 +546,14 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
     ]).catch(() => {})
   }
 
-  const totalCost = useMemo(() =>
-    filteredRecords.reduce((s, r) => s + inseminationCost(r), 0),
-    [filteredRecords]
-  )
+  // Breeding spend: inseminations plus the hormones given to bring cows on heat, under
+  // the same animal and month filters - as the farm report counts it (lib/farm-pnl.ts).
+  const totalCost = useMemo(() => {
+    const heat = heatRecords
+      .filter(h => (!filterAnimal || h.animalId === filterAnimal) && (!filterMonth || h.date.startsWith(filterMonth)))
+      .reduce((s, h) => s + heatCost(h), 0)
+    return filteredRecords.reduce((s, r) => s + inseminationCost(r), 0) + heat
+  }, [filteredRecords, heatRecords, filterAnimal, filterMonth])
 
   const upcoming = births.upcoming.length
   const overdue = births.overdue.length
@@ -999,10 +1028,11 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         {/* The Record tab is the entry form - it only exists for users who may write.
             A view-only vet still gets the full History and Reports tabs. */}
-        <TabsList className={`grid w-full max-w-md ${showRecordTab ? "grid-cols-3" : "grid-cols-2"}`}>
+        <TabsList className={`grid w-full max-w-lg ${showRecordTab ? "grid-cols-4" : "grid-cols-3"}`}>
           {showRecordTab && (
             <TabsTrigger value="record" className="flex items-center gap-1"><Plus className="h-4 w-4" /> {t('farmer.tabRecord')}</TabsTrigger>
           )}
+          <TabsTrigger value="heat" className="flex items-center gap-1"><Flame className="h-4 w-4" /> {t('heat.tab')}</TabsTrigger>
           <TabsTrigger value="history" className="flex items-center gap-1"><History className="h-4 w-4" /> {t('farmer.tabHistory')}</TabsTrigger>
           <TabsTrigger value="reports" className="flex items-center gap-1"><BarChart3 className="h-4 w-4" /> {t('farmer.tabReports')}</TabsTrigger>
         </TabsList>
@@ -1297,6 +1327,23 @@ export default function InseminationManager({ farmerId, can, showHeader = true }
           </Card>
         </TabsContent>
         )}
+
+        {/* ON HEAT TAB - cows brought on heat with hormones or seen on heat */}
+        <TabsContent value="heat">
+          <HeatPanel
+            farmerId={farmerId}
+            can={can}
+            femaleAnimals={femaleAnimals}
+            pregnantAnimalIds={pregnantAnimalIds}
+            inseminations={records}
+            vets={vets}
+            records={heatRecords}
+            refresh={() => fetchHeatRecords(farmerId)}
+            removeLocally={id => setHeatRecords(prev => prev.filter(h => h._id !== id))}
+            submitWithLocationGate={submitWithLocationGate}
+            onInseminate={can.create ? handleInseminateFromHeat : undefined}
+          />
+        </TabsContent>
 
         {/* HISTORY TAB */}
         <TabsContent value="history">

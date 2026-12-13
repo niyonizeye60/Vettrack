@@ -1,5 +1,6 @@
 import type { Db } from "mongodb"
 import { inseminationCost } from "./insemination"
+import { heatCost } from "./heat"
 
 /**
  * The farm profit & loss rules, shared by the Reports page (app/api/reports/general)
@@ -11,11 +12,12 @@ import { inseminationCost } from "./insemination"
 export async function loadFarmPnl(db: Db, farmerId: string, startDate: string, endDate: string) {
   const dateRange = { $gte: startDate, $lte: endDate }
 
-  const [milkRecords, animalTransactions, wasteRecords, inseminationRecords, vaccinationRecords, treatmentDoses, employeePayments, calfExpenses, milkingExpenses, animalExpenses] = await Promise.all([
+  const [milkRecords, animalTransactions, wasteRecords, inseminationRecords, heatRecords, vaccinationRecords, treatmentDoses, employeePayments, calfExpenses, milkingExpenses, animalExpenses] = await Promise.all([
     db.collection("milk_records").find({ farmerId, date: dateRange }).toArray(),
     db.collection("animal_transactions").find({ farmerId, date: dateRange }).toArray(),
     db.collection("waste_records").find({ farmerId, date: dateRange }).toArray(),
     db.collection("insemination_records").find({ farmerId, date: dateRange }).toArray(),
+    db.collection("heat_records").find({ farmerId, date: dateRange }).toArray(),
     db.collection("vaccination_records").find({ farmerId, date: dateRange }).toArray(),
     db.collection("treatment_doses").find({ farmerId, date: dateRange }).toArray(),
     db.collection("employee_payments").find({ farmerId, paymentDate: dateRange }).toArray(),
@@ -31,7 +33,9 @@ export async function loadFarmPnl(db: Db, farmerId: string, startDate: string, e
   const totalIncome = milkSales + livestockSales + byProductSales
 
   // ---- Expenses ----
-  const inseminationCosts = inseminationRecords.reduce((s, r) => s + inseminationCost(r), 0)
+  // Breeding: semen or bull and the vet, plus hormones given to bring cows on heat.
+  const inseminationCosts =
+    inseminationRecords.reduce((s, r) => s + inseminationCost(r), 0) + heatRecords.reduce((s, r) => s + heatCost(r), 0)
   // Kept separate from veterinaryHealth: that line is treatment of animals that fell
   // ill, whereas vaccination is preventive spend the farmer chooses to budget.
   const vaccinationCosts = vaccinationRecords.reduce((s, r) => s + (r.vaccinePrice || 0) + (r.vetPrice || 0), 0)
@@ -57,7 +61,7 @@ export async function loadFarmPnl(db: Db, farmerId: string, startDate: string, e
   const netResult = totalIncome - totalExpenses - totalExpectedLoss
 
   return {
-    records: { milkRecords, animalTransactions, wasteRecords, inseminationRecords, vaccinationRecords, treatmentDoses, employeePayments, calfExpenses, milkingExpenses, animalExpenses },
+    records: { milkRecords, animalTransactions, wasteRecords, inseminationRecords, heatRecords, vaccinationRecords, treatmentDoses, employeePayments, calfExpenses, milkingExpenses, animalExpenses },
     income: { milkSales, livestockSales, byProductSales, total: totalIncome },
     expectedLoss: { milkingSuppliesCosts, washingDrugsCost, milkingOilCost, total: totalExpectedLoss },
     expenses: { inseminationCosts, vaccinationCosts, veterinaryHealth, labourWages, livestockPurchases, feedWaterCosts, calfRearingCosts, animalExpenseCosts, total: totalExpenses },

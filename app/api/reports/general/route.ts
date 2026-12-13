@@ -4,6 +4,7 @@ import clientPromise from "@/lib/db"
 import { getCurrentUser } from "@/lib/auth"
 import { loadFarmPnl } from "@/lib/farm-pnl"
 import { inseminationCost } from "@/lib/insemination"
+import { heatCost } from "@/lib/heat"
 
 const DB = "ntdm_animal_hospital"
 
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest) {
     const db = client.db(DB)
 
     const { records, income, expenses, expectedLoss, netResult } = await loadFarmPnl(db, farmerId, startDate, endDate)
-    const { milkRecords, animalTransactions, wasteRecords, inseminationRecords, vaccinationRecords, treatmentDoses, employeePayments, calfExpenses, milkingExpenses, animalExpenses } = records
+    const { milkRecords, animalTransactions, wasteRecords, inseminationRecords, heatRecords, vaccinationRecords, treatmentDoses, employeePayments, calfExpenses, milkingExpenses, animalExpenses } = records
     const { feedWaterCosts, animalExpenseCosts } = expenses
     const { washingDrugsCost, milkingOilCost, milkingSuppliesCosts } = expectedLoss
 
@@ -91,6 +92,9 @@ export async function GET(req: NextRequest) {
     const expenseLedger: LedgerEntry[] = []
     inseminationRecords.filter(r => inseminationCost(r) > 0).forEach(r => expenseLedger.push({
       date: r.date, label: "Insemination Costs", description: r.animalName || "Insemination", amount: inseminationCost(r)
+    }))
+    heatRecords.filter(r => heatCost(r) > 0).forEach(r => expenseLedger.push({
+      date: r.date, label: "Insemination Costs", description: `${r.animalName || "Animal"} - heat hormones`, amount: heatCost(r)
     }))
     vaccinationRecords.filter(r => (r.vaccinePrice || 0) + (r.vetPrice || 0) > 0).forEach(r => expenseLedger.push({
       date: r.date, label: "Vaccination Costs", description: `${r.subjectName || "Animal"}${r.subjectType === "calf" ? " (calf)" : ""}${r.vaccineName ? ` - ${r.vaccineName}` : ""}`, amount: (r.vaccinePrice || 0) + (r.vetPrice || 0)
