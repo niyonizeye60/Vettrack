@@ -13,7 +13,7 @@ import { Combobox } from "@/components/ui/combobox"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Milk, Plus, Pencil, Trash2, BarChart3, History, TrendingUp, DollarSign, Droplets, Download, FileText, Eye, ChevronLeft, ChevronRight } from "lucide-react"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend, ReferenceLine } from "recharts"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
@@ -21,6 +21,7 @@ import { useLatestRequest } from "@/hooks/use-latest-request"
 import { useActionError } from "@/hooks/use-action-error"
 import { useSaveOffline } from "@/hooks/use-save-offline"
 import { localizeColumns } from "@/lib/export-columns"
+import { addDays, isDateString } from "@/lib/product-rules"
 
 interface Animal { _id: string; name: string; type: string; insuranceId?: string; earTagId?: string | null; gender?: string | null; lactationStatus?: string | null; status?: string | null }
 interface MilkRecord {
@@ -164,6 +165,9 @@ export default function MilkProductionPage() {
   const [historyPage, setHistoryPage] = useState(1)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyPagination, setHistoryPagination] = useState({ page: 1, pageSize: HISTORY_PAGE_SIZE, total: 0, totalPages: 0 })
+
+  // Reports tab: the cow picked for the per-cow trend chart ("" = the latest milked)
+  const [trendCowId, setTrendCowId] = useState("")
 
   useEffect(() => {
     async function init() {
@@ -738,6 +742,60 @@ export default function MilkProductionPage() {
     return Object.entries(map).sort(([a], [b]) => a.localeCompare(b)).map(([month, liters]) => ({ month, liters }))
   }, [filteredRecords])
 
+  // Per-cow trend. Built from every record, not the History filters, and lists
+  // only the cows that have milk records.
+  const trendCowOptions = useMemo(() => {
+    const lastDate = new Map<string, { name: string; date: string }>()
+    records.forEach(r => {
+      if (!r.cowId || !isDateString(r.date)) return
+      const seen = lastDate.get(r.cowId)
+      if (!seen || r.date > seen.date) lastDate.set(r.cowId, { name: r.cowName || seen?.name || "", date: r.date })
+    })
+    return Array.from(lastDate.entries()).map(([id, c]) => {
+      const animal = animals.find(a => a._id === id)
+      const name = animal?.name || c.name || "—"
+      const tag = animal?.earTagId || animal?.insuranceId
+      return { value: id, label: tag ? `${name} (${tag})` : name, lastDate: c.date }
+    }).sort((a, b) => a.label.localeCompare(b.label))
+  }, [records, animals])
+
+  // Until the farmer picks one, show the cow milked most recently
+  const trendCow = useMemo(() => {
+    if (trendCowOptions.some(o => o.value === trendCowId)) return trendCowId
+    let latest: (typeof trendCowOptions)[number] | null = null
+    for (const o of trendCowOptions) if (!latest || o.lastDate > latest.lastDate) latest = o
+    return latest?.value || ""
+  }, [trendCowOptions, trendCowId])
+
+  const trendData = useMemo(() => {
+    const byDate = new Map<string, { liters: number; sessions: Record<string, number> }>()
+    records.forEach(r => {
+      if (r.cowId !== trendCow || !isDateString(r.date)) return
+      const day = byDate.get(r.date) || { liters: 0, sessions: {} }
+      day.liters += r.liters || 0
+      if (r.session) day.sessions[r.session] = (day.sessions[r.session] || 0) + (r.liters || 0)
+      byDate.set(r.date, day)
+    })
+    const dates = Array.from(byDate.keys()).sort()
+    if (dates.length === 0) return []
+    // One point per calendar day, so a gap in recording keeps its real width on the axis
+    const points: { date: string; liters: number | null; sessions: Record<string, number> | null }[] = []
+    const last = dates[dates.length - 1]
+    for (let d = dates[0]; d <= last && points.length < 3700; d = addDays(d, 1)) {
+      const day = byDate.get(d)
+      points.push({ date: d, liters: day ? Math.round(day.liters * 10) / 10 : null, sessions: day ? day.sessions : null })
+    }
+    return points
+  }, [records, trendCow])
+
+  const trendStats = useMemo(() => {
+    const days = trendData.filter((p): p is { date: string; liters: number; sessions: Record<string, number> } => p.liters !== null)
+    if (days.length === 0) return null
+    const total = days.reduce((s, p) => s + p.liters, 0)
+    const best = days.reduce((b, p) => (p.liters > b.liters ? p : b))
+    return { days: days.length, avg: total / days.length, best }
+  }, [trendData])
+
   if (loading) return (
     <div className="space-y-6 animate-pulse">
       <div>
@@ -1293,6 +1351,97 @@ export default function MilkProductionPage() {
                       <Line type="monotone" dataKey="liters" stroke="#0ea5e9" strokeWidth={2} dot={{ fill: "#0ea5e9" }} name={t("milk.liters")} />
                     </LineChart>
                   </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Milk Trend per Cow */}
+            <Card className="border border-gray-200 shadow-sm">
+              <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <div className="w-2 h-2 bg-green-500 rounded-full" />
+                    {t('farmer.cowMilkTrend')}
+                  </CardTitle>
+                  <p className="text-sm text-gray-500">{t('farmer.cowMilkTrendDesc')}</p>
+                </div>
+                {trendCowOptions.length > 0 && (
+                  <Combobox
+                    className="sm:w-64"
+                    value={trendCow}
+                    onValueChange={setTrendCowId}
+                    options={trendCowOptions.map(o => ({ value: o.value, label: o.label }))}
+                    placeholder={t('farmer.selectAnimal')}
+                    searchPlaceholder={t('farmer.searchAnimals')}
+                    emptyText={t('farmer.noResultsFound')}
+                  />
+                )}
+              </CardHeader>
+              <CardContent>
+                {trendData.length === 0 ? (
+                  <div className="text-center py-8 text-gray-400">{t('farmer.noDataAvailable')}</div>
+                ) : (
+                  <>
+                    <ResponsiveContainer width="100%" height={280}>
+                      <LineChart data={trendData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+                        <XAxis
+                          dataKey="date"
+                          tick={{ fontSize: 12 }}
+                          minTickGap={24}
+                          tickFormatter={(d: string) => trendData[0].date.slice(0, 4) === trendData[trendData.length - 1].date.slice(0, 4) ? d.slice(5) : d}
+                        />
+                        <YAxis tick={{ fontSize: 12 }} unit=" L" width={56} />
+                        <Tooltip
+                          content={({ active, payload }) => {
+                            const p = active && payload?.length ? payload[0].payload as (typeof trendData)[number] : null
+                            if (!p || p.liters === null) return null
+                            const sessions = Object.entries(p.sessions || {}).sort(([a], [b]) => (SESSIONS.indexOf(a) + 1 || 99) - (SESSIONS.indexOf(b) + 1 || 99))
+                            return (
+                              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs shadow-md">
+                                <p className="font-medium text-gray-900">{p.date}</p>
+                                <p className="text-gray-700 mt-1">{t('farmer.total')}: <span className="font-semibold">{p.liters.toFixed(1)} L</span></p>
+                                {sessions.length > 1 && sessions.map(([s, l]) => (
+                                  <p key={s} className="text-gray-500">{s === "Morning" ? t('farmer.morning') : s === "Evening" ? t('farmer.evening') : s}: {l.toFixed(1)} L</p>
+                                ))}
+                              </div>
+                            )
+                          }}
+                        />
+                        {trendStats && <ReferenceLine y={Math.round(trendStats.avg * 10) / 10} stroke="#9ca3af" strokeDasharray="4 4" />}
+                        <Line
+                          type="monotone"
+                          dataKey="liters"
+                          stroke="#16a34a"
+                          strokeWidth={2}
+                          connectNulls
+                          dot={trendData.length <= 60 ? { r: 4, fill: "#16a34a", stroke: "#fff", strokeWidth: 2 } : false}
+                          activeDot={{ r: 5, fill: "#16a34a", stroke: "#fff", strokeWidth: 2 }}
+                          name={t("milk.liters")}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                    {trendStats && (
+                      <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+                        <div className="rounded-lg bg-gray-50 p-3">
+                          <p className="text-xs text-gray-500">{t('farmer.cowTrendDays')}</p>
+                          <p className="text-lg font-semibold text-gray-900">{trendStats.days}</p>
+                        </div>
+                        <div className="rounded-lg bg-gray-50 p-3">
+                          <p className="flex items-center justify-center gap-1.5 text-xs text-gray-500">
+                            <span className="inline-block w-4 border-t-2 border-dashed border-gray-400" aria-hidden="true" />
+                            {t('farmer.cowTrendAvg')}
+                          </p>
+                          <p className="text-lg font-semibold text-gray-900">{trendStats.avg.toFixed(1)} L</p>
+                        </div>
+                        <div className="rounded-lg bg-gray-50 p-3">
+                          <p className="text-xs text-gray-500">{t('farmer.cowTrendBest')}</p>
+                          <p className="text-lg font-semibold text-gray-900">{trendStats.best.liters.toFixed(1)} L</p>
+                          <p className="text-xs text-gray-400">{trendStats.best.date}</p>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </CardContent>
             </Card>
