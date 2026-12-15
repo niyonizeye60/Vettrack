@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth"
 import { logActivity } from "@/lib/activity-log"
 import { errorMessage } from "@/lib/error-messages"
 import { createFeedingPlan, listFeedingPlans, stopFeedingPlan, updateFeedingPlan } from "@/lib/feeding-plans"
+import { readOnlyResponse } from "@/lib/subscription-guard"
 
 // Feeding plans on the Animal Expenses tab - see lib/feeding-plans.ts. Same access as
 // /api/animal-expenses: a farmer manages their own farm's, staff any farm's.
@@ -41,6 +42,8 @@ export async function POST(req: NextRequest) {
     if (!isStaffRole(currentUser.role) && farmerId !== currentUser._id) {
       return NextResponse.json({ error: errorMessage("forbidden") }, { status: 403 })
     }
+    const readOnly = await readOnlyResponse(farmerId, currentUser)
+    if (readOnly) return readOnly
 
     const result = await createFeedingPlan(
       {
@@ -77,6 +80,13 @@ export async function PUT(req: NextRequest) {
     const body = await req.json().catch(() => null)
     if (typeof body?.id !== "string") {
       return NextResponse.json({ error: errorMessage("invalidRequest") }, { status: 400 })
+    }
+    // A farmer only edits their own plans (updateFeedingPlan checks), so their own farm
+    // is the one to check. Stopping a plan (PATCH) stays open on a read-only farm: it
+    // only prevents records.
+    if (!isStaffRole(currentUser.role)) {
+      const readOnly = await readOnlyResponse(currentUser._id, currentUser)
+      if (readOnly) return readOnly
     }
 
     const result = await updateFeedingPlan(

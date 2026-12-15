@@ -5,6 +5,7 @@ import { ObjectId } from "mongodb"
 import { getCurrentUser } from "@/lib/auth"
 import { logActivity } from "@/lib/activity-log"
 import { animalBelongsToFarm } from "@/lib/farm-access"
+import { readOnlyResponse } from "@/lib/subscription-guard"
 
 const DB = "ntdm_animal_hospital"
 const EXPENSE_TYPES = ["feed", "water", "health", "other"]
@@ -76,6 +77,8 @@ export async function POST(req: NextRequest) {
     if (!isStaff && farmerId !== currentUser._id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
+    const readOnly = await readOnlyResponse(farmerId, currentUser)
+    if (readOnly) return readOnly
 
     if (!(await animalBelongsToFarm(animalId, farmerId))) {
       return NextResponse.json({ error: "That animal is not on this farm" }, { status: 403 })
@@ -138,6 +141,8 @@ export async function PUT(req: NextRequest) {
       if (!existing || existing.farmerId !== currentUser._id) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 })
       }
+      const readOnly = await readOnlyResponse(currentUser._id, currentUser)
+      if (readOnly) return readOnly
     }
 
     await db.collection("animal_expenses").updateOne(
@@ -181,6 +186,8 @@ export async function DELETE(req: NextRequest) {
       if (!existing || existing.farmerId !== currentUser._id) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 })
       }
+      const readOnly = await readOnlyResponse(currentUser._id, currentUser)
+      if (readOnly) return readOnly
     }
 
     await db.collection("animal_expenses").deleteOne({ _id: new ObjectId(id) })

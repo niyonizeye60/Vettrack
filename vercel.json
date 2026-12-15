@@ -29,6 +29,10 @@
     {
       "path": "/api/cron/admin-alerts",
       "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/subscription-reminders",
+      "schedule": "30 6 * * *"
     }
   ]
 }

@@ -5,6 +5,9 @@ import { getOrderById, updateOrderPaymentStatus, type OrderPaymentStatus } from 
 import { updateBookingPaymentStatus } from "@/lib/db-bookings"
 import { verifyPesapalPaymentStatus } from "@/lib/payments/pesapal"
 import { logSystemError } from "@/lib/activity-log"
+import { logPaymentEvent } from "@/lib/db-payment-audit"
+import { getCurrentUser } from "@/lib/auth"
+import { getPayment, settleSubscriptionPayment } from "@/lib/subscriptions"
 import clientPromise from "@/lib/db"
 
 const DB_NAME = "ntdm_animal_hospital"
@@ -18,6 +21,35 @@ export async function POST(request: NextRequest) {
     const { orderId, type } = await request.json()
     if (!orderId) {
       return NextResponse.json({ error: "Missing orderId" }, { status: 400 })
+    }
+
+    if (type === "subscription") {
+      // Only the farmer who is paying can ask; the IPN needs no session.
+      const user = await getCurrentUser()
+      if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      const payment = await getPayment(String(orderId))
+      if (!payment || payment.kind !== "payment" || payment.farmerId !== user._id) {
+        return NextResponse.json({ error: "Payment not found" }, { status: 404 })
+      }
+      if (payment.status === "completed" && payment.applied) {
+        return NextResponse.json({ paymentStatus: "completed" })
+      }
+      if (!payment.pesapalOrderTrackingId) {
+        return NextResponse.json({ error: "Payment was not initiated with Pesapal" }, { status: 400 })
+      }
+      const verification = await verifyPesapalPaymentStatus(payment.pesapalOrderTrackingId)
+      await logPaymentEvent("pesapal_verified", {
+        orderId: String(orderId),
+        paymentMethod: "pesapal",
+        amount: verification.amount ?? undefined,
+        currency: verification.currency ?? undefined,
+        previousStatus: payment.status,
+        newStatus: verification.status,
+        pesapalOrderTrackingId: payment.pesapalOrderTrackingId,
+        payload: { type: "subscription" },
+      })
+      const status = await settleSubscriptionPayment(payment, { ...verification, orderTrackingId: payment.pesapalOrderTrackingId })
+      return NextResponse.json({ paymentStatus: status })
     }
 
     if (type === "booking") {

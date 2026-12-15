@@ -7,6 +7,7 @@ import clientPromise from "@/lib/db"
 import { ObjectId } from "mongodb"
 import { getActiveGrant } from "@/lib/farm-access"
 import { viewableModules } from "@/lib/permissions"
+import { getFarmSubscriptionState } from "@/lib/subscriptions"
 import FarmDetailClient from "./farm-detail-client"
 
 const DB = "ntdm_animal_hospital"
@@ -43,6 +44,11 @@ export default async function VeterinaryFarmDetailPage({
   )
   if (!farmer) notFound()
 
+  // The vet works on the farmer's subscription: once it ends they can still look, not change.
+  const readOnly = await getFarmSubscriptionState(farmerId)
+    .then((state) => state.readOnly)
+    .catch(() => false)
+
   return (
     <FarmDetailClient
       farm={{
@@ -56,6 +62,7 @@ export default async function VeterinaryFarmDetailPage({
       modules={viewableModules(grant.permissions)}
       vetId={currentUser._id.toString()}
       vetName={currentUser.name || ""}
+      readOnly={readOnly}
     />
   )
 }

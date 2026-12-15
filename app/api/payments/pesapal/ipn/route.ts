@@ -4,6 +4,8 @@ import { ObjectId } from "mongodb"
 import { getOrderById, updateOrderPaymentStatus, type OrderPaymentStatus } from "@/lib/db-orders"
 import { updateBookingPaymentStatus } from "@/lib/db-bookings"
 import { verifyPesapalPaymentStatus } from "@/lib/payments/pesapal"
+import { getPayment, settleSubscriptionPayment } from "@/lib/subscriptions"
+import { logPaymentEvent } from "@/lib/db-payment-audit"
 import clientPromise from "@/lib/db"
 
 const DB_NAME = "ntdm_animal_hospital"
@@ -67,6 +69,31 @@ export async function GET(request: NextRequest) {
           status: 200,
         })
       }
+    }
+
+    // A farmer's subscription payment - also a separate collection.
+    const subscriptionPayment = await getPayment(orderMerchantReference)
+    if (subscriptionPayment && subscriptionPayment.kind === "payment") {
+      const verification = await verifyPesapalPaymentStatus(orderTrackingId)
+      await logPaymentEvent("pesapal_ipn_received", {
+        orderId: orderMerchantReference,
+        paymentMethod: "pesapal",
+        amount: verification.amount ?? undefined,
+        currency: verification.currency ?? undefined,
+        previousStatus: subscriptionPayment.status,
+        newStatus: verification.status,
+        pesapalOrderTrackingId: orderTrackingId,
+        pesapalMerchantReference: orderMerchantReference,
+        payload: { type: "subscription" },
+      })
+      await settleSubscriptionPayment(subscriptionPayment, { ...verification, orderTrackingId })
+
+      return NextResponse.json({
+        orderNotificationType,
+        orderTrackingId,
+        orderMerchantReference,
+        status: 200,
+      })
     }
 
     return NextResponse.json({ error: "Order not found" }, { status: 404 })

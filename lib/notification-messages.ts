@@ -243,6 +243,39 @@ const en = {
     title: "Vet declined a consultation",
     message: "{vet} declined {farmer}'s consultation request. The farmer may need another vet.",
   },
+
+  subscriptionPaid: {
+    title: "Subscription payment received",
+    message: "Thank you. Your {plan} plan is paid until {date}.",
+  },
+  subscriptionExtended: {
+    title: "Your subscription was extended",
+    message: "Vettrack extended your subscription to {date}.",
+  },
+  trialEnding: {
+    title: "Your free trial ends in {days} days",
+    message: "After {date} your farm records become read-only until you choose a plan.",
+  },
+  trialEndingOneDay: {
+    title: "Your free trial ends within a day",
+    message: "After {date} your farm records become read-only until you choose a plan.",
+  },
+  trialEnded: {
+    title: "Your free trial has ended",
+    message: "Your farm records are now read-only. Choose a plan to keep adding records.",
+  },
+  subscriptionEnding: {
+    title: "Your subscription ends in {days} days",
+    message: "Renew before {date} to keep adding and changing farm records.",
+  },
+  subscriptionEndingOneDay: {
+    title: "Your subscription ends within a day",
+    message: "Renew before {date} to keep adding and changing farm records.",
+  },
+  subscriptionEnded: {
+    title: "Your subscription has ended",
+    message: "Your farm records are now read-only. Renew to keep adding records.",
+  },
 } satisfies Record<string, Template>
 
 export type NotificationId = keyof typeof en
@@ -505,6 +538,39 @@ const rw: Record<NotificationId, Template> = {
   consultationDeclined: {
     title: "Muganga yanze randevu",
     message: "{vet} yanze icyifuzo cya randevu cya {farmer}. Umworozi ashobora gukenera undi muganga.",
+  },
+
+  subscriptionPaid: {
+    title: "Ubwishyu bw'ifatabuguzi bwakiriwe",
+    message: "Murakoze. Ifatabuguzi rya {plan} ryishyuwe kugeza {date}.",
+  },
+  subscriptionExtended: {
+    title: "Ifatabuguzi ryawe ryongerewe igihe",
+    message: "Vettrack yongereye ifatabuguzi ryawe kugeza {date}.",
+  },
+  trialEnding: {
+    title: "Igerageza ry'ubuntu rirangira mu minsi {days}",
+    message: "Nyuma ya {date} amakuru ya farumu yawe azajya arebwa gusa kugeza uhisemo ifatabuguzi.",
+  },
+  trialEndingOneDay: {
+    title: "Igerageza ry'ubuntu rirangira mu munsi umwe",
+    message: "Nyuma ya {date} amakuru ya farumu yawe azajya arebwa gusa kugeza uhisemo ifatabuguzi.",
+  },
+  trialEnded: {
+    title: "Igerageza ry'ubuntu ryarangiye",
+    message: "Amakuru ya farumu yawe ubu arebwa gusa. Hitamo ifatabuguzi kugira ngo ukomeze kwandika amakuru.",
+  },
+  subscriptionEnding: {
+    title: "Ifatabuguzi ryawe rirangira mu minsi {days}",
+    message: "Ryishyure mbere ya {date} kugira ngo ukomeze kwandika no guhindura amakuru ya farumu.",
+  },
+  subscriptionEndingOneDay: {
+    title: "Ifatabuguzi ryawe rirangira mu munsi umwe",
+    message: "Ryishyure mbere ya {date} kugira ngo ukomeze kwandika no guhindura amakuru ya farumu.",
+  },
+  subscriptionEnded: {
+    title: "Ifatabuguzi ryawe ryararangiye",
+    message: "Amakuru ya farumu yawe ubu arebwa gusa. Ryishyure kugira ngo ukomeze kwandika amakuru.",
   },
 }
 

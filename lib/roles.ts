@@ -88,6 +88,10 @@ export const CAPABILITIES = {
   "finance.commission.configure": ["finance_manager", "superadmin"],
   // Recording that a buyer was paid back, and declining refund requests.
   "finance.refunds": ["finance_manager", "superadmin"],
+  // Farmer subscription plans and prices, the trial length, and adding or taking off
+  // a farm's days by hand. Switching subscriptions on or off is superadmin-only
+  // (lib/actions/superadmin.ts), since it changes what every farmer can do.
+  "finance.subscriptions.manage": ["finance_manager", "superadmin"],
 } as const satisfies Record<string, readonly Role[]>
 
 export type Capability = keyof typeof CAPABILITIES

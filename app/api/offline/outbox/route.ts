@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import type { Db } from "mongodb"
 import clientPromise, { withDbRetry } from "@/lib/db"
 import { getOfflineFarmer } from "@/lib/offline-farmer"
+import { farmWriteBlock } from "@/lib/subscriptions"
 import { cleanLivestockId, LIVESTOCK_ID_COLLATION } from "@/lib/livestock-ids"
 import { POST as saveMilk } from "@/app/api/milk/route"
 import { POST as saveDisease } from "@/app/api/diseases/route"
@@ -79,6 +80,12 @@ export async function POST(request: NextRequest) {
     if (entry.userId !== userId) {
       return NextResponse.json({ error: "Made by someone else on this phone", code: "WRONG_USER" }, { status: 409 })
     }
+
+    // A farm whose subscription has ended is read-only. Answer 403 so the phone keeps the
+    // record and sends it again after the farmer renews (public/sw.js). Left to the record
+    // route, the refusal would come back below as a 422 and mark the record failed for good.
+    const readOnly = await farmWriteBlock(userId, { role: farmer.user.role })
+    if (readOnly) return NextResponse.json({ error: readOnly.error, code: readOnly.code }, { status: 403 })
 
     await ensureIndexes(db)
     const claim = await claimEntry(db, entry.id, userId, entry.kind, entry.createdAt)

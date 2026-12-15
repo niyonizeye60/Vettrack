@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/actions/auth"
 import { Skeleton } from "@/components/ui/skeleton"
 import CalvesManager from "@/components/livestock/calves-manager"
 import { ownerCapabilities } from "@/components/livestock/capabilities"
+import { useFarmReadOnly } from "@/components/subscription/farm-subscription-context"
 
 // The page body lives in components/livestock/calves-manager.tsx so a veterinarian the
 // farmer gave the "calves" module can use the same Weight Log and Expenses tabs
@@ -12,6 +13,7 @@ import { ownerCapabilities } from "@/components/livestock/capabilities"
 // every capability is granted.
 export default function CalvesPage() {
   const [farmerId, setFarmerId] = useState<string | null>(null)
+  const readOnly = useFarmReadOnly()
   const [farmerName, setFarmerName] = useState("")
 
   useEffect(() => {
@@ -44,5 +46,5 @@ export default function CalvesPage() {
     )
   }
 
-  return <CalvesManager farmerId={farmerId} can={ownerCapabilities(farmerId, farmerName)} />
+  return <CalvesManager farmerId={farmerId} can={ownerCapabilities(farmerId, farmerName, readOnly)} />
 }

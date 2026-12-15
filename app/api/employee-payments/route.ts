@@ -4,6 +4,7 @@ import clientPromise from "@/lib/db"
 import { ObjectId } from "mongodb"
 import { getCurrentUser } from "@/lib/auth"
 import { logActivity } from "@/lib/activity-log"
+import { readOnlyResponse } from "@/lib/subscription-guard"
 
 const DB = "ntdm_animal_hospital"
 
@@ -57,6 +58,8 @@ export async function POST(req: NextRequest) {
     if (!isStaff && farmerId !== currentUser._id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
+    const readOnly = await readOnlyResponse(farmerId, currentUser)
+    if (readOnly) return readOnly
 
     const client = await clientPromise
     const db = client.db(DB)
@@ -99,6 +102,8 @@ export async function PUT(req: NextRequest) {
       if (!existing || existing.farmerId !== currentUser._id) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 })
       }
+      const readOnly = await readOnlyResponse(currentUser._id, currentUser)
+      if (readOnly) return readOnly
     }
 
     await db.collection("employee_payments").updateOne(
@@ -132,6 +137,8 @@ export async function DELETE(req: NextRequest) {
       if (!existing || existing.farmerId !== currentUser._id) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 })
       }
+      const readOnly = await readOnlyResponse(currentUser._id, currentUser)
+      if (readOnly) return readOnly
     }
 
     await db.collection("employee_payments").deleteOne({ _id: new ObjectId(id) })

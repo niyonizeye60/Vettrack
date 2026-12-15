@@ -5,6 +5,7 @@ import { ObjectId } from "mongodb"
 import { getCurrentUser } from "@/lib/auth"
 import { logActivity } from "@/lib/activity-log"
 import { cleanLivestockId, findLivestockIdConflict, livestockIdConflictFromError } from "@/lib/livestock-ids"
+import { readOnlyResponse } from "@/lib/subscription-guard"
 
 const DB = "ntdm_animal_hospital"
 
@@ -49,6 +50,8 @@ export async function POST(req: NextRequest) {
     if (!isStaff && farmerId !== currentUser._id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
+    const readOnly = await readOnlyResponse(farmerId, currentUser)
+    if (readOnly) return readOnly
 
     const client = await clientPromise
     const db = client.db(DB)

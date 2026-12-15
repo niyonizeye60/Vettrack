@@ -138,14 +138,23 @@ export interface PesapalInitiateResult {
   redirectUrl: string
 }
 
-export async function initiatePesapalPayment(
-  order: Order,
-  callbackPath: string = "/checkout/callback"
-): Promise<PesapalInitiateResult> {
+export interface PesapalOrderInput {
+  /** Our own id for what is being paid for. Pesapal hands it back as OrderMerchantReference. */
+  reference: string
+  amount: number
+  currency: string
+  description: string
+  /** Where Pesapal sends the payer's browser afterwards, relative to the app's base URL. */
+  callbackPath: string
+  billing: { name: string; phone?: string | null; email?: string | null }
+}
+
+/** Submit any payment to Pesapal. Orders, bookings and subscriptions all go through here. */
+export async function submitPesapalOrder(input: PesapalOrderInput): Promise<PesapalInitiateResult> {
   const token = await getAccessToken()
   const notificationId = await getIpnId()
   const baseUrl = getAppBaseUrl()
-  const reference = order._id.toString()
+  const name = (input.billing.name || "").trim() || "Customer"
 
   const data = await pesapalFetch<{
     order_tracking_id: string
@@ -155,18 +164,18 @@ export async function initiatePesapalPayment(
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     body: JSON.stringify({
-      id: reference,
-      currency: order.currency,
-      amount: order.total,
-      description: `NTDM order ${reference}`.slice(0, 100),
-      callback_url: `${baseUrl}${callbackPath}`,
+      id: input.reference,
+      currency: input.currency,
+      amount: input.amount,
+      description: input.description.slice(0, 100),
+      callback_url: `${baseUrl}${input.callbackPath}`,
       notification_id: notificationId,
       billing_address: {
-        email_address: order.buyer.email || "no-reply@vettrack.rw",
-        phone_number: order.buyer.phone,
+        email_address: input.billing.email || "no-reply@vettrack.rw",
+        phone_number: input.billing.phone || "",
         country_code: "RW",
-        first_name: order.buyer.name.split(" ")[0],
-        last_name: order.buyer.name.split(" ").slice(1).join(" ") || order.buyer.name,
+        first_name: name.split(" ")[0],
+        last_name: name.split(" ").slice(1).join(" ") || name,
       },
     }),
   })
@@ -178,14 +187,41 @@ export async function initiatePesapalPayment(
   }
 }
 
+export async function initiatePesapalPayment(
+  order: Order,
+  callbackPath: string = "/checkout/callback"
+): Promise<PesapalInitiateResult> {
+  const reference = order._id.toString()
+  return submitPesapalOrder({
+    reference,
+    currency: order.currency,
+    amount: order.total,
+    description: `NTDM order ${reference}`,
+    callbackPath,
+    billing: { name: order.buyer.name, phone: order.buyer.phone, email: order.buyer.email },
+  })
+}
+
 export interface PesapalVerification {
   /** Raw `payment_status_description` from Pesapal: INVALID | FAILED | COMPLETED | REVERSED (or PENDING before processing). */
   status: string
+  /** What Pesapal says was charged. Null before a payment attempt has landed. */
+  amount: number | null
+  currency: string | null
+  confirmationCode: string | null
+  /** e.g. CARD, MTN, AIRTEL. */
+  paymentMethod: string | null
 }
 
 export async function verifyPesapalPaymentStatus(orderTrackingId: string): Promise<PesapalVerification> {
   const token = await getAccessToken()
-  const data = await pesapalFetch<{ payment_status_description: string }>(
+  const data = await pesapalFetch<{
+    payment_status_description: string
+    amount?: number | string | null
+    currency?: string | null
+    confirmation_code?: string | null
+    payment_method?: string | null
+  }>(
     `/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(orderTrackingId)}`,
     {
       method: "GET",
@@ -194,5 +230,12 @@ export async function verifyPesapalPaymentStatus(orderTrackingId: string): Promi
     { throwOnBusinessError: false }
   )
 
-  return { status: data.payment_status_description || "PENDING" }
+  const amount = data.amount == null || data.amount === "" ? null : Number(data.amount)
+  return {
+    status: data.payment_status_description || "PENDING",
+    amount: Number.isFinite(amount) ? amount : null,
+    currency: data.currency || null,
+    confirmationCode: data.confirmation_code || null,
+    paymentMethod: data.payment_method || null,
+  }
 }

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { getCurrentUser } from "@/lib/actions/auth"
 import DiseaseManager from "@/components/livestock/disease-manager"
 import { ownerCapabilities } from "@/components/livestock/capabilities"
+import { useFarmReadOnly } from "@/components/subscription/farm-subscription-context"
 
 // The page body lives in components/livestock/disease-manager.tsx so the exact same
 // UI can be rendered for a veterinarian the farmer has delegated access to
@@ -11,6 +12,7 @@ import { ownerCapabilities } from "@/components/livestock/capabilities"
 // every capability is granted.
 export default function DiseaseManagementPage() {
   const [farmerId, setFarmerId] = useState<string | null>(null)
+  const readOnly = useFarmReadOnly()
   const [farmerName, setFarmerName] = useState("")
 
   useEffect(() => {
@@ -45,5 +47,5 @@ export default function DiseaseManagementPage() {
     )
   }
 
-  return <DiseaseManager farmerId={farmerId} can={ownerCapabilities(farmerId, farmerName)} />
+  return <DiseaseManager farmerId={farmerId} can={ownerCapabilities(farmerId, farmerName, readOnly)} />
 }

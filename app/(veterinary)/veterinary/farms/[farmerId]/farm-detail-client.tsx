@@ -24,7 +24,7 @@ const MODULE_ICON: Record<string, JSX.Element> = {
 }
 
 export default function FarmDetailClient({
-  farm, permissions, updateOwnOnly, modules, vetId, vetName, revoked,
+  farm, permissions, updateOwnOnly, modules, vetId, vetName, revoked, readOnly,
 }: {
   farm?: Farm
   permissions?: PermissionMap
@@ -33,6 +33,8 @@ export default function FarmDetailClient({
   vetId?: string
   vetName?: string
   revoked?: boolean
+  /** The farm's subscription has ended: records can be viewed but not changed. */
+  readOnly?: boolean
 }) {
   const { t } = useLanguage()
 
@@ -68,6 +70,8 @@ export default function FarmDetailClient({
    */
   const capabilitiesFor = (mod: PermissionModule): RecordCapabilities => ({
     ...permissions[mod],
+    // The server refuses changes on a farm whose subscription has ended, so don't offer them.
+    ...(readOnly ? { create: false, update: false, delete: false } : {}),
     updateOwnOnly: !!updateOwnOnly,
     currentUserId: vetId || "",
     currentUserName: vetName || "",
@@ -108,6 +112,13 @@ export default function FarmDetailClient({
           {updateOwnOnly && ` ${t("vet.ownRecordsOnly")}`}
         </p>
       </div>
+
+      {readOnly && (
+        <div className="flex items-center gap-3 p-4 bg-amber-50 rounded-lg border border-amber-200 text-sm text-amber-900">
+          <Lock className="h-4 w-4 text-amber-600 flex-shrink-0" />
+          <p>{t("subscription.vetFarmReadOnly")}</p>
+        </div>
+      )}
 
       {/* One tab per granted module. A module the farmer withheld renders no tab at
           all, so there is no locked door hinting at data behind it.

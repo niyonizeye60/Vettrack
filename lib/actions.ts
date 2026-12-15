@@ -13,6 +13,7 @@ import { notificationText } from "./notification-messages"
 import { insertNotification } from "./notify"
 import { notifyAdmins } from "./admin-notifications"
 import { changedLivestockIds, cleanLivestockId, findLivestockIdConflict, livestockIdConflictFromError } from "./livestock-ids"
+import { farmWriteBlock, herdLimitBlock } from "./subscriptions"
 
 // Anyone can call a server action with any IDs they like, so who is asking comes from the
 // session, never from the browser. Same rule as the calf routes: a farmer's own animals, or staff.
@@ -67,6 +68,9 @@ export async function registerAnimal(formData: FormData, ownerId: string) {
     const actor = await getActiveUser()
     if (!actor) return { success: false, error: "Unauthorized" }
     if (actor._id !== ownerId && !isStaff(actor)) return { success: false, error: "Forbidden" }
+    // Refused on a read-only farm, and when the plan's animal limit is reached.
+    const blocked = await herdLimitBlock(ownerId, actor)
+    if (blocked) return { success: false, error: blocked.error, code: blocked.code }
 
     const client = await clientPromise
     const db = client.db("ntdm_animal_hospital")
@@ -142,6 +146,8 @@ export async function updateAnimal(id: string, formData: FormData) {
     if (!originalAnimal) {
       return { success: false, error: "Animal not found or you don't have permission to edit it" }
     }
+    const blocked = await farmWriteBlock(storedOwnerId(originalAnimal) ?? actor._id, actor)
+    if (blocked) return { success: false, error: blocked.error, code: blocked.code }
 
     // Editing never moves an animal to another farm.
     const ownerId = storedOwnerId(originalAnimal)
@@ -245,6 +251,8 @@ export async function updateAnimalLactationStatus(id: string, status: "lactating
     if (animal.type !== "cow" || animal.gender !== "female") {
       return { success: false, error: "Only female cows have a lactation status" }
     }
+    const blocked = await farmWriteBlock(storedOwnerId(animal) ?? actor._id, actor)
+    if (blocked) return { success: false, error: blocked.error, code: blocked.code }
 
     await db.collection("animals").updateOne(
       { _id: new ObjectId(id) },
@@ -275,6 +283,8 @@ export async function deleteAnimal(id: string) {
     if (!animalToDelete) {
       return { success: false, error: "Animal not found or you don't have permission to delete it" }
     }
+    const blocked = await farmWriteBlock(storedOwnerId(animalToDelete) ?? actor._id, actor)
+    if (blocked) return { success: false, error: blocked.error, code: blocked.code }
 
     // Remove animal from the database
     const result = await db.collection("animals").deleteOne({

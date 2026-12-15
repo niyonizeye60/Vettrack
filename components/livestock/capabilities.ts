@@ -30,10 +30,14 @@ export interface RecordCapabilities extends ModulePermissions {
   isDelegate: boolean
 }
 
-/** Everything allowed - the farmer working on their own farm. */
-export function ownerCapabilities(currentUserId: string, currentUserName = ""): RecordCapabilities {
+/**
+ * Everything allowed - the farmer working on their own farm. Viewing only when
+ * `readOnly`: the farm's subscription has ended, and the server would refuse any change
+ * (lib/subscriptions.ts).
+ */
+export function ownerCapabilities(currentUserId: string, currentUserName = "", readOnly = false): RecordCapabilities {
   return {
-    view: true, create: true, update: true, delete: true,
+    view: true, create: !readOnly, update: !readOnly, delete: !readOnly,
     updateOwnOnly: false,
     currentUserId,
     currentUserName,

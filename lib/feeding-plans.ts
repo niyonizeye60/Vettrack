@@ -2,6 +2,7 @@ import clientPromise from "./db"
 import { ObjectId, type Db, type Document } from "mongodb"
 import { addDays, isDateString, kigaliToday } from "./product-rules"
 import { errorMessage } from "./error-messages"
+import { getFarmSubscriptionState, getSubscriptionSettings } from "./subscriptions"
 import {
   MAX_FEEDING_PLAN_DAYS,
   RATION_FIELDS,
@@ -202,10 +203,23 @@ async function recordDueFeedings(scope: { farmerId?: string }) {
     $or: [{ recordedThrough: null }, { recordedThrough: { $lt: today } }],
   }).toArray()
 
+  // A farm whose subscription has ended is read-only, so nothing is written for it. Its
+  // plans keep their place (recordedThrough), so the days in between are filled in on
+  // the first run after the farmer renews, as for any missed run.
+  const settings = await getSubscriptionSettings()
+  const readOnlyFarms = new Set<string>()
+  if (settings.enabled) {
+    for (const farmerId of new Set(plans.map((p) => p.farmerId))) {
+      const state = await getFarmSubscriptionState(farmerId, { settings }).catch(() => null)
+      if (state?.readOnly) readOnlyFarms.add(farmerId)
+    }
+  }
+
   // One plan failing mustn't stop the others; the failure is reported once they've run.
   let recorded = 0
   const failures: string[] = []
   for (const plan of plans) {
+    if (readOnlyFarms.has(plan.farmerId)) continue
     try {
       recorded += await recordPlan(db, plan, today, now)
     } catch (error) {

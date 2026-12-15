@@ -5,6 +5,7 @@ import { ObjectId } from "mongodb"
 import { getCurrentUser } from "@/lib/auth"
 import { logActivity } from "@/lib/activity-log"
 import { changedLivestockIds, cleanLivestockId, findLivestockIdConflict, livestockIdConflictFromError } from "@/lib/livestock-ids"
+import { herdLimitResponse, readOnlyResponse } from "@/lib/subscription-guard"
 
 const DB = "ntdm_animal_hospital"
 
@@ -81,6 +82,9 @@ export async function POST(req: NextRequest) {
     if (!isStaff && farmerId !== currentUser._id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
+    // A new calf counts against the plan's animal limit (and is refused on a read-only farm).
+    const refused = await herdLimitResponse(farmerId, currentUser)
+    if (refused) return refused
 
     const client = await clientPromise
     const db = client.db(DB)
@@ -138,6 +142,8 @@ export async function PUT(req: NextRequest) {
     if (!isStaff && existing.farmerId !== currentUser._id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
+    const readOnly = await readOnlyResponse(existing.farmerId, currentUser)
+    if (readOnly) return readOnly
 
     // Once a calf has been moved into the animals herd its status is a fact about
     // what happened, not a field to edit - reverting it would leave the animal row
@@ -185,6 +191,8 @@ export async function DELETE(req: NextRequest) {
       if (!existing || existing.farmerId !== currentUser._id) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 })
       }
+      const readOnly = await readOnlyResponse(currentUser._id, currentUser)
+      if (readOnly) return readOnly
     }
 
     await db.collection("calves").deleteOne({ _id: new ObjectId(id) })

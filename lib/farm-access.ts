@@ -9,6 +9,7 @@ import {
 } from "./permissions"
 import { checkSectorMatch, type ActorPosition, type NearestSector } from "./geofence"
 import { isFarmLocationRestrictionEnabled } from "./farm-location-restriction"
+import { farmWriteBlock } from "./subscriptions"
 
 const DB = "ntdm_animal_hospital"
 const GRANTS = "farm_vet_grants"
@@ -41,7 +42,7 @@ interface ActorLike {
 
 export type FarmAccess =
   | { allowed: true; via: "owner" | "staff" | "grant"; grant?: FarmVetGrant }
-  | { allowed: false; status: 401 | 403; reason: string }
+  | { allowed: false; status: 401 | 403; reason: string; code?: "SUBSCRIPTION_REQUIRED" | "HERD_LIMIT" }
 
 function hydrateGrant(doc: any): FarmVetGrant {
   return {
@@ -124,7 +125,10 @@ export async function resolveFarmAccess(
 
   if (!farmerId) return { allowed: false, status: 403, reason: "Forbidden" }
 
-  if (user._id === farmerId) return { allowed: true, via: "owner" }
+  if (user._id === farmerId) {
+    const blocked = await subscriptionBlock(farmerId, user, action)
+    return blocked ?? { allowed: true, via: "owner" }
+  }
   if (STAFF_ROLES.includes(user.role)) return { allowed: true, via: "staff" }
 
   if (user.role !== "doctor") {
@@ -154,7 +158,26 @@ export async function resolveFarmAccess(
     }
   }
 
-  return { allowed: true, via: "grant", grant }
+  // A vet works on the farmer's subscription: when it lapses they keep their view of
+  // the farm, like the farmer, but can't change anything on it.
+  const blocked = await subscriptionBlock(farmerId, user, action)
+  return blocked ?? { allowed: true, via: "grant", grant }
+}
+
+/**
+ * The read-only rule for a farm whose subscription has ended (lib/subscriptions.ts).
+ * Viewing is never blocked. Checked here so every route that goes through
+ * resolveFarmAccess follows it for the farmer and their vets alike; staff return
+ * before reaching it.
+ */
+async function subscriptionBlock(
+  farmerId: string,
+  user: ActorLike,
+  action: PermissionAction
+): Promise<Extract<FarmAccess, { allowed: false }> | null> {
+  if (action === "view") return null
+  const block = await farmWriteBlock(farmerId, user)
+  return block ? { allowed: false, status: block.status, reason: block.error, code: block.code } : null
 }
 
 export type LocationCheck =

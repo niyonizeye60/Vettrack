@@ -17,6 +17,15 @@ import {
   getFarmLocationRestrictionStatus,
   type FarmLocationRestrictionDoc,
 } from "../farm-location-restriction"
+import {
+  SUBSCRIPTION_SETTINGS_FIELDS,
+  getSubscriptionSettings,
+  getSubscriptionSwitchStatus,
+  listPlans,
+  setSubscriptionsEnabled,
+  type SubscriptionSwitchStatus,
+} from "../subscriptions"
+import { errorMessage } from "../error-messages"
 
 // Every exported function in this file is a Next.js server action with its own
 // network-invocable endpoint, independent of which page renders it - so each one
@@ -1397,6 +1406,8 @@ export async function updateSystemSettings(settings: any) {
     // save can't silently revert a toggle made since the page was opened.
     const safeSettings = { ...settings }
     for (const field of FARM_LOCATION_RESTRICTION_FIELDS) delete safeSettings[field]
+    // Same for the subscription switch and trial length, which have their own actions.
+    for (const field of SUBSCRIPTION_SETTINGS_FIELDS) delete safeSettings[field]
 
     const result = await db.collection<SystemSettingsDoc>("system_settings").updateOne(
       { _id: "global" },
@@ -1472,6 +1483,53 @@ export async function setFarmLocationRestriction(enabled: boolean) {
   } catch (error) {
     console.error("Error updating farm location restriction:", error)
     return { success: false, message: "Failed to update farm location restriction" }
+  }
+}
+
+export async function getSubscriptionSwitch(): Promise<SubscriptionSwitchStatus | null> {
+  try {
+    await requireSuperAdmin()
+    return await getSubscriptionSwitchStatus()
+  } catch (error) {
+    console.error("Error reading subscription switch:", error)
+    return null
+  }
+}
+
+// Farmer subscriptions on or off for everyone (lib/subscriptions.ts). Its own audited
+// action, like the farm location restriction above: switching it on starts every
+// farmer's trial clock and, once trials run out, makes unpaid farms read-only.
+export async function setSubscriptionsSwitch(enabled: boolean) {
+  try {
+    const currentUser = await requireSuperAdmin()
+    if (typeof enabled !== "boolean") {
+      return { success: false, message: "Invalid value" }
+    }
+
+    const previous = await getSubscriptionSettings()
+    if (previous.enabled === enabled) {
+      return { success: true, message: errorMessage(enabled ? "subscriptionsEnabled" : "subscriptionsDisabled"), status: await getSubscriptionSwitchStatus() }
+    }
+    // Never leave farmers able to become read-only with nothing they can pay for.
+    if (enabled && (await listPlans()).length === 0) {
+      return { success: false, message: errorMessage("subscriptionNeedsPlan") }
+    }
+
+    await setSubscriptionsEnabled(enabled, { _id: currentUser._id.toString(), name: currentUser.name || "" })
+    await logAdminAction(
+      enabled ? "admin.subscriptions.enabled" : "admin.subscriptions.disabled",
+      `Previous: ${previous.enabled ? "ON" : "OFF"} · New: ${enabled ? "ON" : "OFF"}`
+    )
+    revalidatePath("/superadmin/settings")
+
+    return {
+      success: true,
+      message: errorMessage(enabled ? "subscriptionsEnabled" : "subscriptionsDisabled"),
+      status: await getSubscriptionSwitchStatus(),
+    }
+  } catch (error) {
+    console.error("Error updating subscriptions switch:", error)
+    return { success: false, message: errorMessage("subscriptionSwitchFailed") }
   }
 }
 
