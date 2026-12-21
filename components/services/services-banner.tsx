@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import ChristmasScenery from "@/components/seasonal/christmas-scene"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -28,6 +29,7 @@ export default function ServicesBanner({ title, subtitle, image, backHref, backL
         />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/50"></div>
       </div>
+      <ChristmasScenery size="banner" />
 
       <div className="container-custom relative z-10">
         <div className="max-w-2xl text-white">

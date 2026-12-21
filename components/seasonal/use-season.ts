@@ -36,6 +36,38 @@ export function useSeasonToday(): SeasonToday | null {
   return value
 }
 
+/** True while the Christmas greeting is showing (its dates, and switched on). */
+export function useChristmas(): boolean {
+  return useSeasonToday()?.season?.id === "christmas"
+}
+
+const SNOW_KEY = "vettrack.snow"
+
+/**
+ * Whether this device wants falling snow: on unless the person stopped it. Starts off
+ * until storage is read, so snow doesn't flash for someone who stopped it.
+ */
+export function useSnowWanted(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    try {
+      setOn(localStorage.getItem(SNOW_KEY) !== "off")
+    } catch {
+      setOn(true)
+    }
+  }, [])
+  const change = useCallback((value: boolean) => {
+    setOn(value)
+    try {
+      if (value) localStorage.removeItem(SNOW_KEY)
+      else localStorage.setItem(SNOW_KEY, "off")
+    } catch {
+      // Private mode or full storage: for this visit only.
+    }
+  }, [])
+  return [on, change]
+}
+
 const HIDDEN_KEY = "vettrack.hiddenSeasonal"
 
 function readHidden(): string[] {

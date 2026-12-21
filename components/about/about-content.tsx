@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import ChristmasScenery from "@/components/seasonal/christmas-scene"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -27,6 +28,7 @@ export default function AboutContent() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/50"></div>
         </div>
+        <ChristmasScenery size="banner" />
         <div className="container-custom relative z-10">
           <div className="max-w-2xl text-white">
             <h1 className="heading-xl text-blue-600 mb-4">{t('about.title')}</h1>

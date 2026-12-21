@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import Header from "@/components/layout/header"
 import Footer from "@/components/layout/footer"
 import WhatsAppWidget from "@/components/widgets/whatsapp-widget"
+import PublicSnow from "@/components/seasonal/public-snow"
 import { Suspense } from "react"
 import { isPortalPath } from "@/lib/roles"
 
@@ -23,6 +24,7 @@ export default function BodyWrapper({ children }: { children: React.ReactNode })
       {isDashboard ? children : <main>{children}</main>}
       {isPublicPage && <Footer />}
       {isPublicPage && <WhatsAppWidget />}
+      {!isDashboard && <PublicSnow />}
     </Suspense>
   )
 }

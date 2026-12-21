@@ -5297,6 +5297,8 @@ const translations = {
     'saSubs.managePlans': "Manage plans and prices",
     // Seasonal greetings (lib/seasons.ts) and the farm year in review
     'season.hide': "Hide",
+    'season.snow.stop': "Stop the snow",
+    'season.snow.start': "Let it snow",
     'season.christmas.title': "Merry Christmas from Vettrack",
     'season.christmas.body': "Thank you for caring for animals with us this year. We wish you and your family a joyful, peaceful holiday.",
     'season.christmas.tip.farmer': "Animals still need care over the holidays. Stock up on feed and medicine before shops close, and find out which vet is on call.",
@@ -10680,6 +10682,8 @@ const translations = {
     'saSubs.managePlans': "Gena amafatabuguzi n'ibiciro",
     // Seasonal greetings and the farm year in review - Kinyarwanda not yet reviewed by a native speaker
     'season.hide': "Hisha",
+    'season.snow.stop': "Hagarika urubura",
+    'season.snow.start': "Reka urubura rugwe",
     'season.christmas.title': "Vettrack ibifurije Noheli nziza",
     'season.christmas.body': "Murakoze kwita ku matungo muri kumwe natwe uyu mwaka. Tubifurije, mwe n'imiryango yanyu, iminsi mikuru myiza kandi y'amahoro.",
     'season.christmas.tip.farmer': "Amatungo akomeza gukenera kwitabwaho no mu minsi mikuru. Gura ibiryo n'imiti bihagije mbere y'uko amaduka afunga, kandi umenye umuganga w'amatungo uzaba ari ku kazi.",

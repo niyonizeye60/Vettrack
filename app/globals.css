@@ -143,11 +143,44 @@ html {
   to { opacity: 1; transform: none; }
 }
 
+/* Opacity only, for SVG shapes (scaling one would move it). */
+@keyframes season-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Santa crossing the home page's header (components/seasonal/christmas-scene.tsx): in
+   from the left, out past the right edge, then out of sight until the next pass.
+   100% is the width of the full-width box; --santa-w gets the sleigh fully off-screen. */
+@keyframes santa-flight {
+  0% { transform: translate3d(calc(-1 * var(--santa-w, 380px)), 40px, 0); }
+  50%, 100% { transform: translate3d(100%, -30px, 0); }
+}
+
+@keyframes santa-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes santa-gallop {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(14deg); }
+}
+
 .season-twinkle { animation: season-twinkle 2.4s ease-in-out infinite; }
+.season-blink { animation: season-blink 1.8s ease-in-out infinite; }
 .season-confetti { animation: season-confetti 3s ease-in forwards; }
 .season-rise { animation: season-rise 0.5s ease-out both; }
+.santa-flight { animation: santa-flight 34s linear 1.5s infinite both; will-change: transform; }
+.santa-bob { animation: santa-bob 1.6s ease-in-out infinite; }
+.santa-leg-front, .santa-leg-back {
+  transform-box: fill-box;
+  animation: santa-gallop 0.45s ease-in-out infinite alternate;
+}
+.santa-leg-front { transform-origin: 0 0; }
+.santa-leg-back { transform-origin: 100% 0; animation-direction: alternate-reverse; }
 
 @media (prefers-reduced-motion: reduce) {
-  .season-twinkle, .season-rise { animation: none; }
-  .season-confetti { display: none; }
+  .season-twinkle, .season-blink, .season-rise, .santa-bob, .santa-leg-front, .santa-leg-back { animation: none; }
+  .season-confetti, .santa-flight { display: none; }
 }

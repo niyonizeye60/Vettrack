@@ -5,6 +5,8 @@ import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/LanguageContext"
 import SeasonalBanner from "@/components/seasonal/seasonal-banner"
+import ChristmasScenery from "@/components/seasonal/christmas-scene"
+import { useChristmas } from "@/components/seasonal/use-season"
 
 const reviewImages = [
   "/reviews/rev1.jpg",
@@ -16,8 +18,10 @@ const reviewImages = [
 
 export default function HeroSection() {
   const { t } = useLanguage()
+  // Room under the words for the snowy ground and trees, so they never sit on top of each other.
+  const christmas = useChristmas()
   return (
-    <section className="relative min-h-screen flex items-center pt-16 overflow-hidden">
+    <section className={`relative min-h-screen flex items-center pt-16 overflow-hidden ${christmas ? "pb-36 sm:pb-24" : ""}`}>
       <div className="absolute inset-0 z-0">
         <Image
           src="/cows-green-field-blue-sky.jpg?w=1920&h=1080&fit=crop&crop=focalpoint&auto=format&q=80"
@@ -28,6 +32,7 @@ export default function HeroSection() {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-transparent"></div>
       </div>
+      <ChristmasScenery size="hero" />
 
       <div className="container-custom relative z-10">
         <div className="max-w-2xl text-white">

@@ -3,6 +3,7 @@
 import { Flame, Lightbulb, PartyPopper, Star, Sun, TreePine, Wheat, X, type LucideIcon } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import type { ActiveSeason, SeasonId } from "@/lib/seasons"
+import { SantaHat } from "./christmas-scene"
 import { useDismissed, useSeasonToday } from "./use-season"
 
 /** Who is reading: picks the practical tip under the greeting, where a season has one. */
@@ -178,11 +179,25 @@ export function SeasonalBannerView({
   const Icon = theme.icon
 
   if (variant === "hero") {
+    const christmas = season.id === "christmas"
     return (
       <section
         aria-label={title}
-        className="season-rise mb-8 mt-6 inline-flex max-w-full sm:mt-0 items-start gap-3 rounded-2xl bg-white/10 px-4 py-3 text-left text-white ring-1 ring-white/20 backdrop-blur-sm"
+        className={`season-rise relative mb-8 mt-6 inline-flex max-w-full items-start gap-3 rounded-2xl px-4 text-left text-white ring-1 ring-white/20 backdrop-blur-sm sm:mt-0 ${
+          christmas ? "bg-green-950/40 pb-3 pt-5" : "bg-white/10 py-3"
+        }`}
       >
+        {christmas && (
+          <>
+            <Lights />
+            <SantaHat className="pointer-events-none absolute -left-4 -top-6 w-11 -rotate-[24deg]" />
+          </>
+        )}
+        {theme.decoration === "confetti" && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            <Confetti />
+          </div>
+        )}
         <Icon aria-hidden className={`mt-0.5 h-5 w-5 shrink-0 ${theme.heroAccent}`} />
         <div className="min-w-0">
           <p className="font-semibold leading-snug">{title}</p>

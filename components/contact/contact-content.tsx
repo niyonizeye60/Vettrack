@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import ChristmasScenery from "@/components/seasonal/christmas-scene"
 import ContactForm from "@/components/contact/contact-form"
 import ContactInfo from "@/components/contact/contact-info"
 import LocationMap from "@/components/contact/location-map"
@@ -22,6 +23,7 @@ export default function ContactContent() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/50"></div>
         </div>
+        <ChristmasScenery size="banner" />
         <div className="container-custom relative z-10">
           <div className="max-w-2xl text-white">
             <h1 className="heading-xl text-blue-600 mb-4">{t('contact.title')}</h1>

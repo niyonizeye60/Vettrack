@@ -9,6 +9,7 @@ import Image from "next/image"
 import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 import { useLanguage } from "@/contexts/LanguageContext"
 import CartDrawer from "@/components/cart/cart-drawer"
+import { LogoSantaHat } from "@/components/seasonal/christmas-scene"
 
 // Navigation items will be translated dynamically
 
@@ -44,7 +45,7 @@ export default function Header() {
     >
       <div className="container-custom">
         <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center space-x-2 transition-transform hover:scale-105">
+          <Link href="/" className="relative flex items-center space-x-2 transition-transform hover:scale-105">
             <div className="w-15 h-15  overflow-hidden">
               <Image
                 src="/logo/10088121608.png"
@@ -55,6 +56,7 @@ export default function Header() {
                 style={{ boxShadow: "0 0 12px 2px white" }}
               />
             </div>
+            <LogoSantaHat />
             {/* <span className="text-2xl font-bold gradient-text">NTDM Vettrack</span> */}
           </Link>
 

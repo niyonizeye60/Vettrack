@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import ChristmasScenery from "@/components/seasonal/christmas-scene"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 export default function BlogBanner() {
@@ -18,6 +19,7 @@ export default function BlogBanner() {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-black/40"></div>
       </div>
+      <ChristmasScenery size="banner" />
 
       <div className="container-custom relative z-10">
         <div className="max-w-2xl text-white">
