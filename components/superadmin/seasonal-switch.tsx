@@ -14,6 +14,7 @@ import { getSeasonalSettings, setSeasonSwitch } from "@/lib/actions/superadmin"
 import type { SeasonalSettings } from "@/lib/seasonal-settings"
 import { OCCASION_IDS, currentOrNextWindow, seasonPreview, type DayWindow, type OccasionId } from "@/lib/seasons"
 import { SeasonalBannerView } from "@/components/seasonal/seasonal-banner"
+import { forgetSeason } from "@/components/seasonal/use-season"
 
 function formatWindow({ start, end }: DayWindow) {
   const fmt = (date: string, withYear: boolean) =>
@@ -46,6 +47,7 @@ export default function SeasonalSwitch() {
       const result = await setSeasonSwitch(id, enabled)
       if (result.success && result.settings) {
         setSettings(result.settings)
+        forgetSeason()
         toast({ title: enabled ? t("saSeason.switchedOn") : t("saSeason.switchedOff"), description: t(`saSeason.name.${id}`) })
       } else {
         toast({ title: t("common.error"), description: localizeError(result.message, language), variant: "destructive" })

@@ -3,15 +3,42 @@
 import { useCallback, useEffect, useState } from "react"
 import type { SeasonToday } from "@/lib/seasons"
 
-// One request per half hour for every banner on the page - the dashboard's greeting and
-// its year-in-review card ask at the same time. Kept across client-side navigation; a
-// failed request isn't kept, so the next page tries again.
-const KEEP_MS = 30 * 60_000
+// One request for every banner on the page - the dashboard's greeting and its
+// year-in-review card ask at the same time. Kept for a minute across client-side
+// navigation, so a switch flipped on the Settings page shows on open tabs soon after;
+// a failed request isn't kept, so the next page tries again.
+const KEEP_MS = 60_000
 let cached: { at: number; request: Promise<SeasonToday | null> } | null = null
+
+// For a minute after a superadmin flips a switch, their browser asks past the CDN's
+// shared copy (kept 30 seconds, app/api/system/season/route.ts), so they see the change
+// on the next page they open, reloads and new tabs included.
+const CHANGED_KEY = "vettrack.seasonChangedAt"
+const ASK_FRESH_MS = 60_000
+
+function changedRecently(): boolean {
+  try {
+    return Date.now() - Number(localStorage.getItem(CHANGED_KEY) || 0) < ASK_FRESH_MS
+  } catch {
+    return false
+  }
+}
+
+/** Call after changing a seasonal switch: this browser drops its answer and asks afresh. */
+export function forgetSeason() {
+  cached = null
+  try {
+    localStorage.setItem(CHANGED_KEY, String(Date.now()))
+  } catch {
+    // Private mode or full storage: the next page still asks again, through the CDN.
+  }
+}
 
 function loadSeason(): Promise<SeasonToday | null> {
   if (cached && Date.now() - cached.at < KEEP_MS) return cached.request
-  const request = fetch("/api/system/season")
+  // A query the CDN hasn't seen misses its copy and reaches the server.
+  const url = changedRecently() ? `/api/system/season?fresh=${Date.now()}` : "/api/system/season"
+  const request = fetch(url)
     .then((res) => (res.ok ? (res.json() as Promise<SeasonToday>) : null))
     .catch(() => null)
   cached = { at: Date.now(), request }
