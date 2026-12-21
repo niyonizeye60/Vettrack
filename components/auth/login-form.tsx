@@ -11,6 +11,7 @@ import Link from "next/link"
 import { loginUser } from "@/lib/actions/auth"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { localizeError } from "@/lib/error-messages"
+import { forgetClosedSeasonal } from "@/components/seasonal/use-season"
 
 export default function LoginForm() {
   const [email, setEmail] = useState("")
@@ -36,6 +37,9 @@ export default function LoginForm() {
         setError(localizeError(result.message, language) || t("auth.signInFailed"))
         return
       }
+
+      // Greetings and cards closed before signing in show again.
+      forgetClosedSeasonal()
 
       // Handle redirect after successful login
       if (result.redirectPath) {

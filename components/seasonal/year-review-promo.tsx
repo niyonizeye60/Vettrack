@@ -8,7 +8,8 @@ import { useDismissed, useSeasonToday } from "./use-season"
 /**
  * The farmer dashboard's invitation to /farmer/year-review, from mid-December through
  * January while a superadmin has it switched on (lib/seasons.ts). Closing it hides it
- * for that year on this device; the page itself stays open to the farmer all year.
+ * on this device until the next sign-in here; the page itself stays open to the farmer
+ * all year.
  */
 export default function YearReviewPromo() {
   const { t } = useLanguage()

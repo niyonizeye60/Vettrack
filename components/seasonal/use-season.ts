@@ -107,9 +107,22 @@ function readHidden(): string[] {
 }
 
 /**
- * Whether the person closed the banner with this key, on this device. Keys carry the
- * occurrence (e.g. "christmas:2026-12-18"), so closing Christmas doesn't hide New Year,
- * nor next year's Christmas. Starts hidden until storage is read, so nothing flashes.
+ * Brings back every greeting and card closed on this device. Called when someone signs
+ * in (components/auth/login-form.tsx), so each sign-in starts with them showing.
+ */
+export function forgetClosedSeasonal() {
+  try {
+    localStorage.removeItem(HIDDEN_KEY)
+  } catch {
+    // Storage blocked: nothing was kept, so nothing is hidden.
+  }
+}
+
+/**
+ * Whether the person closed the banner with this key, on this device, since the last
+ * sign-in here (forgetClosedSeasonal). Keys carry the occurrence (e.g.
+ * "christmas:2026-12-18"), so closing Christmas doesn't hide New Year, nor next year's
+ * Christmas. Starts hidden until storage is read, so nothing flashes.
  */
 export function useDismissed(key: string | null): [boolean, () => void] {
   const [hidden, setHidden] = useState(true)

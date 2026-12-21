@@ -254,7 +254,8 @@ export function SeasonalBannerView({
 
 /**
  * Today's seasonal greeting (lib/seasons.ts), if there is one and it's switched on.
- * Closing it hides this occasion on this device; the next one still shows.
+ * Closing it hides this occasion on this device until the next sign-in here; the next
+ * occasion still shows.
  */
 export default function SeasonalBanner({ audience, variant = "card" }: { audience?: SeasonAudience; variant?: "card" | "hero" }) {
   const today = useSeasonToday()
