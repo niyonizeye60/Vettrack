@@ -48,18 +48,23 @@ function loadSeason(): Promise<SeasonToday | null> {
   return request
 }
 
-/** Today's season and year-review invitation, or null until known (or if unavailable). */
-export function useSeasonToday(): SeasonToday | null {
+/**
+ * Today's season and year-review invitation, or null until known (or if unavailable).
+ * Something that stays on screen across pages, like a portal sidebar, passes the
+ * pathname as `refreshKey`, so it asks again on each page change (at most once a minute,
+ * KEEP_MS). A failed request keeps the answer it had.
+ */
+export function useSeasonToday(refreshKey?: string | null): SeasonToday | null {
   const [value, setValue] = useState<SeasonToday | null>(null)
   useEffect(() => {
     let alive = true
     loadSeason().then((v) => {
-      if (alive) setValue(v)
+      if (alive && v) setValue(v)
     })
     return () => {
       alive = false
     }
-  }, [])
+  }, [refreshKey])
   return value
 }
 

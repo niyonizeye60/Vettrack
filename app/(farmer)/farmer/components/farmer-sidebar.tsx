@@ -3,13 +3,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Stethoscope, Settings, MessageSquare, Bell, Menu,
-  Activity, Trash2, ShieldAlert, ShieldCheck, ShieldPlus, Syringe, Milk, PawPrint, Users, Wallet, Tag, FileBarChart, Baby, LifeBuoy, MapPin, Receipt, Store, CreditCard
+  Activity, Trash2, ShieldAlert, ShieldCheck, ShieldPlus, Syringe, Milk, PawPrint, Users, Wallet, Tag, FileBarChart, Baby, LifeBuoy, MapPin, Receipt, Store, CreditCard, Sparkles
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useMobileSidebar } from "./mobile-sidebar-context";
 import { DeveloperCredit } from "@/components/layout/developer-credit";
 import { useFarmSubscription } from "@/components/subscription/farm-subscription-context";
+import { useSeasonToday } from "@/components/seasonal/use-season";
+import { SeasonCountdown, SidebarLights, SidebarLogoHat } from "@/components/seasonal/sidebar-season";
 
 export default function FarmerSidebar() {
   const { t } = useLanguage();
@@ -20,6 +22,9 @@ export default function FarmerSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // Christmas touches, the New Year countdown and the year-review link (lib/seasons.ts).
+  const season = useSeasonToday(pathname);
+  const christmas = season?.season?.id === "christmas";
 
   useEffect(() => {
     setMounted(true);
@@ -32,8 +37,12 @@ export default function FarmerSidebar() {
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  const navItems = [
+  const navItems: { href: string; label: string; icon: React.ReactNode; isNew?: boolean }[] = [
     { href: "/farmer",               label: t("farmer.dashboard"),    icon: <Home         className="h-4 w-4 sm:h-5 sm:w-5" /> },
+    // While farmers are invited to look back on their year (15 Dec - 31 Jan, if switched on).
+    ...(season?.yearReview
+      ? [{ href: "/farmer/year-review", label: t("yearReview.nav"), icon: <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />, isNew: true }]
+      : []),
     { href: "/farmer/animals",       label: t("farmer.animals"),      icon: <Users        className="h-4 w-4 sm:h-5 sm:w-5" /> },
     { href: "/farmer/calves",        label: t("farmer.calves"),       icon: <Baby         className="h-4 w-4 sm:h-5 sm:w-5" /> },
     { href: "/farmer/milk",          label: t("farmer.milk"),         icon: <Milk         className="h-4 w-4 sm:h-5 sm:w-5" /> },
@@ -76,10 +85,14 @@ export default function FarmerSidebar() {
             flex flex-col h-full border-r border-gray-200 relative
           `}>
             {/* Brand header */}
-            <div className="h-16 px-3 sm:px-4 border-b border-gray-100 flex items-center justify-between gap-2">
+            <div className="relative h-16 px-3 sm:px-4 border-b border-gray-100 flex items-center justify-between gap-2">
+              {christmas && <SidebarLights count={collapsed && !isMobile ? 3 : 12} />}
               {(!collapsed || isMobile) && (
                 <div className="flex items-center gap-2 min-w-0">
-                  <PawPrint className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 flex-shrink-0" />
+                  <span className="relative flex-shrink-0">
+                    <PawPrint className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                    {christmas && <SidebarLogoHat />}
+                  </span>
                   <span className="font-bold text-gray-900 text-base sm:text-lg leading-tight tracking-tight min-w-0">
                     {t("farmer.portal")}
                   </span>
@@ -97,7 +110,7 @@ export default function FarmerSidebar() {
             </div>
 
             {/* Nav items */}
-            <ul className="space-y-2 pt-3 flex-1 overflow-y-auto px-2">
+            <ul className={`space-y-2 ${christmas ? "pt-5" : "pt-3"} flex-1 overflow-y-auto px-2`}>
               {navItems.map((item) => {
                 const isActive =
                   item.href === "/farmer"
@@ -119,8 +132,19 @@ export default function FarmerSidebar() {
                         transition-colors duration-150
                       `}
                     >
-                      <span className="flex-shrink-0">{item.icon}</span>
-                      {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+                      <span className="relative flex-shrink-0">
+                        {item.icon}
+                        {item.isNew && collapsed && !isMobile && (
+                          <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-yellow-400 ring-2 ring-white" />
+                        )}
+                      </span>
+                      {/* Next to the badge, a long label (Kinyarwanda) wraps rather than being cut off. */}
+                      {(!collapsed || isMobile) && <span className={item.isNew ? "min-w-0 leading-tight" : "truncate"}>{item.label}</span>}
+                      {item.isNew && (!collapsed || isMobile) && (
+                        <span className="ml-auto shrink-0 rounded-full bg-yellow-300 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-yellow-900">
+                          {t("season.new")}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );
@@ -129,6 +153,7 @@ export default function FarmerSidebar() {
 
             {/* Footer */}
             <div className="p-3 sm:p-4 border-t border-gray-200 text-xs text-gray-500">
+              <SeasonCountdown info={season} compact={collapsed && !isMobile} />
               {(!collapsed || isMobile) && (
                 <>
                   <p className="text-center sm:text-left">© {new Date().getFullYear()} {t("farmer.portal")}</p>
