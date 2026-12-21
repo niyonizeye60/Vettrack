@@ -21,6 +21,8 @@ import {
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useMobileSidebar } from "./mobile-sidebar-context";
+import { useSeasonToday } from "@/components/seasonal/use-season";
+import { SeasonCountdown, SidebarLights, SidebarLogoHat } from "@/components/seasonal/sidebar-season";
 
 export default function VetSidebar() {
   const { t } = useLanguage();
@@ -29,6 +31,9 @@ export default function VetSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // Christmas touches and the Christmas / New Year countdown (lib/seasons.ts).
+  const season = useSeasonToday(pathname);
+  const christmas = season?.season?.id === "christmas";
 
   useEffect(() => {
     setMounted(true);
@@ -75,10 +80,14 @@ export default function VetSidebar() {
             bg-white shadow-lg z-10 transition-all duration-300
             flex flex-col h-full border-r border-gray-200 relative
           `}>
-            <div className="h-16 px-3 sm:px-4 border-b border-gray-100 flex items-center justify-between gap-2">
+            <div className="relative h-16 px-3 sm:px-4 border-b border-gray-100 flex items-center justify-between gap-2">
+              {christmas && <SidebarLights count={collapsed && !isMobile ? 3 : 12} />}
               {(!collapsed || isMobile) && (
                 <div className="flex items-center gap-2 min-w-0">
-                  <PawPrint className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 flex-shrink-0" />
+                  <span className="relative flex-shrink-0">
+                    <PawPrint className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
+                    {christmas && <SidebarLogoHat />}
+                  </span>
                   <span className="font-bold text-gray-900 text-base sm:text-lg leading-tight tracking-tight min-w-0">
                     {t("vet.portal")}
                   </span>
@@ -95,7 +104,7 @@ export default function VetSidebar() {
               )}
             </div>
 
-            <ul className="space-y-2 pt-3 flex-1 overflow-y-auto px-2">
+            <ul className={`space-y-2 ${christmas ? "pt-5" : "pt-3"} flex-1 overflow-y-auto px-2`}>
               {navItems.map((item) => {
                 const isActive =
                   item.href === "/veterinary"
@@ -126,6 +135,7 @@ export default function VetSidebar() {
             </ul>
 
             <div className="p-3 sm:p-4 border-t border-gray-200 text-xs text-gray-500">
+              <SeasonCountdown info={season} compact={collapsed && !isMobile} />
               {(!collapsed || isMobile) && (
                 <>
                   <p className="text-center sm:text-left">© {new Date().getFullYear()} {t("vet.portal")}</p>
