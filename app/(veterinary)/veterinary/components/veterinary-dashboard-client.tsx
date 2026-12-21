@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast"
 import { updateConsultationStatus } from "@/lib/actions"
 import { getRecentMessagesData } from "@/lib/actions/veterinary-dashboard"
 import AnnouncementsBanner from "@/components/ui/announcements-banner"
+import SeasonalBanner from "@/components/seasonal/seasonal-banner"
 
 const RECENT_MESSAGES_POLL_MS = 4000
 
@@ -92,6 +93,9 @@ export default function VeterinaryDashboardClient({
   return (
     <div className="p-4 sm:p-6 min-h-full">
       <div className="max-w-7xl mx-auto space-y-6">
+
+        {/* Seasonal greeting (lib/seasons.ts) */}
+        <SeasonalBanner audience="vet" />
 
         {/* Announcements */}
         <AnnouncementsBanner />

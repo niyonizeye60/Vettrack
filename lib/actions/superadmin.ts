@@ -26,6 +26,13 @@ import {
   type SubscriptionSwitchStatus,
 } from "../subscriptions"
 import { errorMessage } from "../error-messages"
+import {
+  SEASONAL_SETTINGS_FIELDS,
+  getSeasonalSettings as readSeasonalSettings,
+  isOccasionId,
+  setSeasonSwitchValue,
+  type SeasonalSettings,
+} from "../seasonal-settings"
 
 // Every exported function in this file is a Next.js server action with its own
 // network-invocable endpoint, independent of which page renders it - so each one
@@ -1408,6 +1415,8 @@ export async function updateSystemSettings(settings: any) {
     for (const field of FARM_LOCATION_RESTRICTION_FIELDS) delete safeSettings[field]
     // Same for the subscription switch and trial length, which have their own actions.
     for (const field of SUBSCRIPTION_SETTINGS_FIELDS) delete safeSettings[field]
+    // And the seasonal greeting switches.
+    for (const field of SEASONAL_SETTINGS_FIELDS) delete safeSettings[field]
 
     const result = await db.collection<SystemSettingsDoc>("system_settings").updateOne(
       { _id: "global" },
@@ -1530,6 +1539,34 @@ export async function setSubscriptionsSwitch(enabled: boolean) {
   } catch (error) {
     console.error("Error updating subscriptions switch:", error)
     return { success: false, message: errorMessage("subscriptionSwitchFailed") }
+  }
+}
+
+// Seasonal greetings and the farm year in review (lib/seasons.ts). Each switch applies
+// at once and is audited, like the switches above; low stakes, so no confirmation.
+export async function getSeasonalSettings(): Promise<SeasonalSettings | null> {
+  try {
+    await requireSuperAdmin()
+    return await readSeasonalSettings()
+  } catch (error) {
+    console.error("Error reading seasonal settings:", error)
+    return null
+  }
+}
+
+export async function setSeasonSwitch(id: string, enabled: boolean) {
+  try {
+    const currentUser = await requireSuperAdmin()
+    if (!isOccasionId(id) || typeof enabled !== "boolean") {
+      return { success: false, message: "Invalid value" }
+    }
+    const settings = await setSeasonSwitchValue(id, enabled, { _id: currentUser._id.toString(), name: currentUser.name || "" })
+    await logAdminAction(enabled ? "admin.season.enabled" : "admin.season.disabled", `Occasion: ${id}`)
+    revalidatePath("/superadmin/settings")
+    return { success: true, settings }
+  } catch (error) {
+    console.error("Error updating seasonal switch:", error)
+    return { success: false, message: errorMessage("seasonSwitchFailed") }
   }
 }
 

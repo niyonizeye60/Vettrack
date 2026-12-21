@@ -43,6 +43,7 @@ import { getCurrentUser } from "@/lib/auth"
 import { useRouter } from "next/navigation"
 import ProductRulesSettings from "@/components/superadmin/product-rules-settings"
 import SubscriptionSwitch from "@/components/superadmin/subscription-switch"
+import SeasonalSwitch from "@/components/superadmin/seasonal-switch"
 
 interface SettingsPageClientProps {
   settings: any
@@ -614,6 +615,9 @@ export default function SettingsPageClient({ settings, farmLocationRestriction }
 
         {/* Farmer subscriptions on/off - applies immediately, not via Save Settings below */}
         <SubscriptionSwitch />
+
+        {/* Seasonal greetings and the year in review - each applies immediately */}
+        <SeasonalSwitch />
 
         {/* Sell-by cutoff for drugs and feed - saved on its own, not via Save Settings below */}
         <ProductRulesSettings />

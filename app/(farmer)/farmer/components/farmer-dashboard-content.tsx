@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useLanguage } from "@/contexts/LanguageContext"
 import AnnouncementsBanner from "@/components/ui/announcements-banner"
+import SeasonalBanner from "@/components/seasonal/seasonal-banner"
+import YearReviewPromo from "@/components/seasonal/year-review-promo"
 
 import {
   PlusCircle, Calendar, FileText, Activity,
@@ -290,6 +292,9 @@ export default function FarmerDashboardContent({
     <div className="p-4 sm:p-6 min-h-full">
       <div className="max-w-7xl mx-auto space-y-6">
 
+        {/* Seasonal greeting (lib/seasons.ts) */}
+        <SeasonalBanner audience="farmer" />
+
         {/* Announcements */}
         <AnnouncementsBanner />
 
@@ -301,6 +306,9 @@ export default function FarmerDashboardContent({
           <p className="text-green-600 font-medium text-sm mt-1">{t("farmer.farmer")}</p>
           <p className="text-gray-400 text-xs mt-0.5">{today}</p>
         </div>
+
+        {/* Invitation to the year in review, mid-December to January */}
+        <YearReviewPromo />
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

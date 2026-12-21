@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Clock, CheckCircle2, XCircle, Wheat, Plus, PackageX, Wallet, AlertTriangle, CalendarClock } from "lucide-react"
 import { expiryState, isLowStock } from "@/lib/product-rules"
 import { useProductRules } from "@/hooks/use-product-rules"
+import SeasonalBanner from "@/components/seasonal/seasonal-banner"
 
 interface RequestSummary {
   status: "pending" | "approved" | "rejected" | "withdrawn"
@@ -131,6 +132,7 @@ export default function FeedSupplierDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <SeasonalBanner audience="seller" />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">{t("pharmacy.dashboard")}</h1>

@@ -9,6 +9,7 @@ import { Users, FileText, Calendar, MessageSquare, UserCheck, AlertCircle, Plus,
 import Link from "next/link"
 import { useLanguage } from "@/contexts/LanguageContext"
 import AnnouncementsBanner from "@/components/ui/announcements-banner"
+import SeasonalBanner from "@/components/seasonal/seasonal-banner"
 import { Skeleton } from "@/components/ui/skeleton"
 
 type UserDetail = {
@@ -215,6 +216,9 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Seasonal greeting (lib/seasons.ts) */}
+      <SeasonalBanner />
+
       {/* System Announcements */}
       <AnnouncementsBanner />
 

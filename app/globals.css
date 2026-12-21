@@ -124,3 +124,30 @@ html {
 .hover-lift {
   @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-lg;
 }
+
+/* Seasonal greetings and the year in review (components/seasonal, components/year-review).
+   All still for anyone whose device asks for less motion. */
+@keyframes season-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+@keyframes season-confetti {
+  0% { transform: translateY(-16px) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(160px) rotate(540deg); opacity: 0; }
+}
+
+@keyframes season-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.season-twinkle { animation: season-twinkle 2.4s ease-in-out infinite; }
+.season-confetti { animation: season-confetti 3s ease-in forwards; }
+.season-rise { animation: season-rise 0.5s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .season-twinkle, .season-rise { animation: none; }
+  .season-confetti { display: none; }
+}
