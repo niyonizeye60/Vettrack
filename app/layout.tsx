@@ -14,6 +14,7 @@ import { Toaster } from "@/components/ui/toaster"
 import RegisterServiceWorker from "@/components/pwa/register-service-worker"
 import AppPrompts from "@/components/pwa/app-prompts"
 import OfflineRecordsSync from "@/components/pwa/offline-records-sync"
+import ChristmasTabIcon from "@/components/seasonal/christmas-tab-icon"
 
 const inter = Inter({
   subsets: ["latin"],
@@ -63,6 +64,7 @@ export default function RootLayout({
         </LanguageProvider>
         <RegisterServiceWorker />
         <OfflineRecordsSync />
+        <ChristmasTabIcon />
         <Toaster />
       </body>
     </html>
