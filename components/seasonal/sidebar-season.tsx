@@ -6,7 +6,8 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { SantaHat } from "./christmas-scene"
 
 /**
- * Seasonal touches for the farmer and vet sidebars: a Santa hat on the logo and fairy
+ * Seasonal touches for the farmer, vet and staff sidebars (the staff one serves admin,
+ * finance, marketplace, pharmacy and feed supplier): a Santa hat on the logo and fairy
  * lights while the Christmas greeting is on, and a countdown through Christmas and New
  * Year. Each follows its occasion's switch (lib/seasons.ts). The sidebar passes in
  * useSeasonToday(pathname), so a switch flipped while it is open reaches it on the next

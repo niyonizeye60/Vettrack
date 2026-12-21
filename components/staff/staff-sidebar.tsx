@@ -6,6 +6,8 @@ import { Menu, PawPrint } from "lucide-react";
 import { useState, useEffect, ReactNode } from "react";
 import { useMobileSidebar } from "./mobile-sidebar-context";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useSeasonToday } from "@/components/seasonal/use-season";
+import { SeasonCountdown, SidebarLights, SidebarLogoHat } from "@/components/seasonal/sidebar-season";
 
 export interface StaffNavItem {
   href: string;
@@ -42,6 +44,9 @@ export default function StaffSidebar({
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // Christmas touches and the Christmas / New Year countdown (lib/seasons.ts).
+  const season = useSeasonToday(pathname);
+  const christmas = season?.season?.id === "christmas";
 
   useEffect(() => {
     setMounted(true);
@@ -74,11 +79,13 @@ export default function StaffSidebar({
             flex flex-col h-full border-r border-gray-200 relative
           `}>
             {/* Brand header */}
-            <div className="h-16 px-3 sm:px-4 border-b border-gray-100 flex items-center justify-between gap-2">
+            <div className="relative h-16 px-3 sm:px-4 border-b border-gray-100 flex items-center justify-between gap-2">
+              {christmas && <SidebarLights count={expanded ? 12 : 3} />}
               {expanded && (
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-green-600 flex-shrink-0">
+                  <span className="relative text-green-600 flex-shrink-0">
                     {brandIcon ?? <PawPrint className="h-5 w-5 sm:h-6 sm:w-6" />}
+                    {christmas && <SidebarLogoHat />}
                   </span>
                   <span className="font-bold text-gray-900 text-base sm:text-lg leading-tight tracking-tight min-w-0">
                     {portalLabel}
@@ -97,7 +104,7 @@ export default function StaffSidebar({
             </div>
 
             {/* Nav items */}
-            <ul className="space-y-2 pt-3 flex-1 overflow-y-auto px-2">
+            <ul className={`space-y-2 ${christmas ? "pt-5" : "pt-3"} flex-1 overflow-y-auto px-2`}>
               {items.map((item) => {
                 const isActive =
                   item.href === homeHref
@@ -129,6 +136,7 @@ export default function StaffSidebar({
 
             {/* Footer */}
             <div className="p-3 sm:p-4 border-t border-gray-200 text-xs text-gray-500">
+              <SeasonCountdown info={season} compact={!expanded} />
               {expanded ? (
                 <div className="space-y-2">
                   {footer}
