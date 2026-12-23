@@ -180,7 +180,16 @@ html {
 .santa-leg-front { transform-origin: 0 0; }
 .santa-leg-back { transform-origin: 100% 0; animation-direction: alternate-reverse; }
 
+/* New Year's balloons (components/seasonal/new-year-scene.tsx) sway about the knot where
+   their strings meet, which each one sets as its transform-origin in the SVG's units. */
+@keyframes balloon-sway {
+  from { transform: rotate(-2.5deg); }
+  to { transform: rotate(2.5deg); }
+}
+
+.balloon-sway { transform-box: view-box; animation: balloon-sway 3.6s ease-in-out infinite alternate; }
+
 @media (prefers-reduced-motion: reduce) {
-  .season-twinkle, .season-blink, .season-rise, .santa-bob, .santa-leg-front, .santa-leg-back { animation: none; }
+  .season-twinkle, .season-blink, .season-rise, .santa-bob, .santa-leg-front, .santa-leg-back, .balloon-sway { animation: none; }
   .season-confetti, .santa-flight { display: none; }
 }

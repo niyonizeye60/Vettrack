@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import type { SeasonToday } from "@/lib/seasons"
 
 // One request for every banner on the page - the dashboard's greeting and its
@@ -73,30 +73,73 @@ export function useChristmas(): boolean {
   return useSeasonToday()?.season?.id === "christmas"
 }
 
-const SNOW_KEY = "vettrack.snow"
+/** The year being welcomed while the New Year greeting is showing (e.g. 2027), else null. */
+export function useNewYear(): number | null {
+  const season = useSeasonToday()?.season
+  if (season?.id !== "newYear") return null
+  return season.number ?? Number(season.end.slice(0, 4))
+}
+
+/** The occasions that dress up the public pages, not just greet. */
+export type FestiveScene = "christmas" | "newYear"
+
+/** Which of them is showing today, if either. */
+export function useFestiveScene(): FestiveScene | null {
+  const id = useSeasonToday()?.season?.id
+  return id === "christmas" || id === "newYear" ? id : null
+}
+
+// What moves on the public pages: the snow at Christmas; the confetti and the fireworks
+// at New Year. Each is on unless the person stopped it on this device, kept apart so
+// stopping the Christmas snow doesn't also stop the New Year fireworks.
+const MOTION_KEYS = { snow: "vettrack.snow", newYear: "vettrack.newYearFx" } as const
+export type MovingDecoration = keyof typeof MOTION_KEYS
+
+// What the person chose this visit, for when storage can't keep it.
+const chosen: Partial<Record<MovingDecoration, boolean>> = {}
+const motionListeners = new Set<() => void>()
+
+function readWanted(kind: MovingDecoration): boolean {
+  const choice = chosen[kind]
+  if (choice !== undefined) return choice
+  try {
+    return localStorage.getItem(MOTION_KEYS[kind]) !== "off"
+  } catch {
+    return true
+  }
+}
+
+function subscribeWanted(onChange: () => void) {
+  motionListeners.add(onChange)
+  return () => {
+    motionListeners.delete(onChange)
+  }
+}
 
 /**
- * Whether this device wants falling snow: on unless the person stopped it. Starts off
- * until storage is read, so snow doesn't flash for someone who stopped it.
+ * Whether this device wants that decoration moving. Every part reading it changes
+ * together, so the one button on the page also stops the fireworks in the header. Off
+ * until storage is read, so nothing flashes for someone who stopped it.
  */
-export function useSnowWanted(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    try {
-      setOn(localStorage.getItem(SNOW_KEY) !== "off")
-    } catch {
-      setOn(true)
-    }
-  }, [])
-  const change = useCallback((value: boolean) => {
-    setOn(value)
-    try {
-      if (value) localStorage.removeItem(SNOW_KEY)
-      else localStorage.setItem(SNOW_KEY, "off")
-    } catch {
-      // Private mode or full storage: for this visit only.
-    }
-  }, [])
+export function useDecorationWanted(kind: MovingDecoration): [boolean, (on: boolean) => void] {
+  const on = useSyncExternalStore(
+    subscribeWanted,
+    () => readWanted(kind),
+    () => false,
+  )
+  const change = useCallback(
+    (value: boolean) => {
+      chosen[kind] = value
+      try {
+        if (value) localStorage.removeItem(MOTION_KEYS[kind])
+        else localStorage.setItem(MOTION_KEYS[kind], "off")
+      } catch {
+        // Private mode or full storage: for this visit only.
+      }
+      motionListeners.forEach((listener) => listener())
+    },
+    [kind],
+  )
   return [on, change]
 }
 

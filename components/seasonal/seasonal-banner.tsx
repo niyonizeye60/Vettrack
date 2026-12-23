@@ -4,6 +4,7 @@ import { Flame, Lightbulb, PartyPopper, Star, Sun, TreePine, Wheat, X, type Luci
 import { useLanguage } from "@/contexts/LanguageContext"
 import type { ActiveSeason, SeasonId } from "@/lib/seasons"
 import { SantaHat } from "./christmas-scene"
+import { PartyHat } from "./new-year-scene"
 import { useDismissed, useSeasonToday } from "./use-season"
 
 /** Who is reading: picks the practical tip under the greeting, where a season has one. */
@@ -198,6 +199,7 @@ export function SeasonalBannerView({
             <Confetti />
           </div>
         )}
+        {season.id === "newYear" && <PartyHat className="pointer-events-none absolute -left-3 -top-8 w-8 -rotate-[22deg]" />}
         <Icon aria-hidden className={`mt-0.5 h-5 w-5 shrink-0 ${theme.heroAccent}`} />
         <div className="min-w-0">
           <p className="font-semibold leading-snug">{title}</p>

@@ -10,6 +10,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher"
 import { useLanguage } from "@/contexts/LanguageContext"
 import CartDrawer from "@/components/cart/cart-drawer"
 import { LogoSantaHat } from "@/components/seasonal/christmas-scene"
+import { LogoPartyHat } from "@/components/seasonal/new-year-scene"
 
 // Navigation items will be translated dynamically
 
@@ -57,6 +58,7 @@ export default function Header() {
               />
             </div>
             <LogoSantaHat />
+            <LogoPartyHat />
             {/* <span className="text-2xl font-bold gradient-text">NTDM Vettrack</span> */}
           </Link>
 
